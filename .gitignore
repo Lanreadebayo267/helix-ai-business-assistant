@@ -35,3 +35,8 @@ chroma_db/
 # Temporary files
 temp/
 tmp/
+# Runtime conversation database
+data/
+*.db
+*.sqlite
+*.sqlite3
