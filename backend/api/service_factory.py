@@ -1,3 +1,6 @@
+import os
+
+from dotenv import load_dotenv
 
 from backend.conversation.conversation_manager import ConversationManager
 from backend.conversation.conversation_service import ConversationService
@@ -14,9 +17,22 @@ def create_services() -> dict:
     Initialize and connect all production application services.
     """
 
+    load_dotenv()
+
+    chroma_path = os.getenv(
+        "HELIX_CHROMA_PATH",
+        "chroma_db/stylejenich"
+    )
+
+    database_path = os.getenv(
+        "HELIX_DATABASE_PATH",
+        "data/helix_conversations.db"
+    )
+
     embedding_service = EmbeddingService()
 
     vector_store = ChromaVectorStore(
+        persist_directory=chroma_path,
         embedding_service=embedding_service
     )
 
@@ -32,7 +48,9 @@ def create_services() -> dict:
         gemini_service=gemini_service
     )
 
-    conversation_manager = ConversationManager()
+    conversation_manager = ConversationManager(
+        database_path=database_path
+    )
 
     conversation_service = ConversationService(
         conversation_manager=conversation_manager,
