@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: helix-ai-business-assistant
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.api.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: APP_ENV
+        value: production
+      - key: HELIX_CHROMA_PATH
+        value: /tmp/helix/chroma_db
+      - key: HELIX_DATABASE_PATH
+        value: /tmp/helix/data/helix_conversations.db
+      - key: HELIX_AI_KEY
+        sync: false
+      - key: HELIX_ADMIN_TOKEN
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
