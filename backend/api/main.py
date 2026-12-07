@@ -36,11 +36,13 @@ def create_app(
     ingestion_service=None,
     vector_store=None,
     admin_token=None,
+    lifespan=None,
 ):
     app = FastAPI(
         title="HELIX AI Business Assistant",
         description="An AI-powered business assistant for StyleJenich Fashion.",
         version="1.0.0",
+        lifespan=lifespan,
     )
 
     app.state.conversation_service = conversation_service

@@ -1,12 +1,21 @@
+from contextlib import asynccontextmanager
+
 from backend.api.main import create_app
 from backend.api.service_factory import create_services
 
 
-services = create_services()
+@asynccontextmanager
+async def lifespan(app):
+    """Initialize application services during startup."""
 
-app = create_app(
-    conversation_service=services["conversation_service"],
-    conversation_manager=services["conversation_manager"],
-    ingestion_service=services["ingestion_service"],
-    vector_store=services["vector_store"],
-)
+    services = create_services()
+
+    app.state.conversation_service = services["conversation_service"]
+    app.state.conversation_manager = services["conversation_manager"]
+    app.state.ingestion_service = services["ingestion_service"]
+    app.state.vector_store = services["vector_store"]
+
+    yield
+
+
+app = create_app(lifespan=lifespan)
