@@ -1,12 +1,13 @@
 from contextlib import asynccontextmanager
 
 from backend.api.main import create_app
-from backend.api.service_factory import create_services
 
 
 @asynccontextmanager
 async def lifespan(app):
     """Initialize application services during startup."""
+
+    from backend.api.service_factory import create_services
 
     services = create_services()
 
