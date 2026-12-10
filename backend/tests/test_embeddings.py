@@ -1,21 +1,14 @@
-
-import numpy as np
 import pytest
 
 from backend.embeddings.embedding_service import EmbeddingService
 
 
 class FakeEmbeddingModel:
-    """A lightweight model substitute for unit tests."""
+    """A lightweight FastEmbed substitute for unit tests."""
 
-    def encode(
-        self,
-        texts,
-        normalize_embeddings=True,
-        convert_to_numpy=True,
-    ):
-        return np.array([
-            [0.1, 0.2, 0.3]
+    def embed(self, texts):
+        return iter([
+            [3.0, 0.0, 4.0]
             for _ in texts
         ])
 
@@ -23,8 +16,8 @@ class FakeEmbeddingModel:
 @pytest.fixture
 def embedding_service(monkeypatch):
     monkeypatch.setattr(
-        "backend.embeddings.embedding_service.SentenceTransformer",
-        lambda model_name, device: FakeEmbeddingModel(),
+        "backend.embeddings.embedding_service.TextEmbedding",
+        lambda model_name: FakeEmbeddingModel(),
     )
 
     return EmbeddingService()
@@ -38,7 +31,7 @@ def test_embed_documents(embedding_service):
 
     assert len(embeddings) == 2
     assert len(embeddings[0]) == 3
-    assert embeddings[0] == [0.1, 0.2, 0.3]
+    assert embeddings[0] == [0.6, 0.0, 0.8]
 
 
 def test_embed_empty_document_list(embedding_service):
@@ -51,7 +44,7 @@ def test_embed_query(embedding_service):
     )
 
     assert len(embedding) == 3
-    assert embedding == [0.1, 0.2, 0.3]
+    assert embedding == [0.6, 0.0, 0.8]
 
 
 def test_embed_empty_query(embedding_service):

@@ -1,10 +1,11 @@
+import math
 
-from sentence_transformers import SentenceTransformer
-
+from fastembed import TextEmbedding
 
 class EmbeddingService:
     """
     Generates numerical embeddings for document chunks and questions.
+    Uses FastEmbed for lightweight CPU-based inference.
     """
 
     def __init__(
@@ -15,10 +16,21 @@ class EmbeddingService:
         self.model_name = model_name
         self.device = device
 
-        self.model = SentenceTransformer(
-            model_name,
-            device=device,
+        self.model = TextEmbedding(
+            model_name=model_name,
         )
+
+    @staticmethod
+    def _normalize(embedding) -> list[float]:
+        """Normalize an embedding vector to unit length."""
+
+        vector = [float(value) for value in embedding]
+        magnitude = math.sqrt(sum(value * value for value in vector))
+
+        if magnitude == 0:
+            raise ValueError("Cannot normalize a zero-length embedding.")
+
+        return [value / magnitude for value in vector]
 
     def embed_documents(
         self,
@@ -29,13 +41,12 @@ class EmbeddingService:
         if not texts:
             return []
 
-        embeddings = self.model.encode(
-            texts,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-        )
+        embeddings = self.model.embed(texts)
 
-        return embeddings.tolist()
+        return [
+            self._normalize(embedding)
+            for embedding in embeddings
+        ]
 
     def embed_query(self, text: str) -> list[float]:
         """Generate a normalized embedding for a search question."""
@@ -43,10 +54,6 @@ class EmbeddingService:
         if not text.strip():
             raise ValueError("Query text cannot be empty.")
 
-        embedding = self.model.encode(
-            [text],
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-        )
+        embedding = next(self.model.embed([text]))
 
-        return embedding[0].tolist()
+        return self._normalize(embedding)
