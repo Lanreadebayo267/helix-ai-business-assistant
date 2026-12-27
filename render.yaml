@@ -11,10 +11,10 @@ services:
         value: 3.12.10
       - key: APP_ENV
         value: production
-      - key: HELIX_CHROMA_PATH
-        value: /tmp/helix/chroma_db
-      - key: HELIX_DATABASE_PATH
-        value: /tmp/helix/data/helix_conversations.db
+      - key: HELIX_STORAGE_BACKEND
+        value: postgres
+      - key: HELIX_DATABASE_URL
+        sync: false
       - key: HELIX_AI_KEY
         sync: false
       - key: HELIX_ADMIN_TOKEN
