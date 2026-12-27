@@ -1,57 +1,63 @@
-
 # HELIX AI Business Assistant
 
-HELIX is an AI-powered business assistant developed for **StyleJenich Fashion**. It uses Retrieval-Augmented Generation (RAG) to answer customer questions using information from the business knowledge base.
+HELIX is an AI-powered business assistant built for **StyleJenich Fashion**. It uses Retrieval-Augmented Generation (RAG) to answer customer questions using verified information from the business knowledge base.
 
-The project combines a FastAPI backend, a Streamlit interface, Google's Gemini API, Sentence Transformers embeddings, ChromaDB vector storage, and SQLite conversation history.
+The project includes a FastAPI backend, a React-based customer chat embedded in the StyleJenich Fashion website, Google's Gemini API, sentence embeddings, semantic vector retrieval, and persistent conversation history.
+
+## Live Application
+
+- **Customer website:** https://stylejenich-fashion.vercel.app
+- **Backend API:** https://helix-ai-business-assistant.onrender.com
+- **API health check:** https://helix-ai-business-assistant.onrender.com/api/v1/health
+- **API documentation:** https://helix-ai-business-assistant.onrender.com/docs
+
+The StyleJenich website proxies `/api/*` requests to the deployed HELIX backend. The customer-facing HELIX chat is integrated into the website.
 
 ## Features
 
 ### Customer experience
-- Interactive customer chat interface.
+- Embedded customer chat on the StyleJenich Fashion website.
 - Answers grounded in retrieved StyleJenich business documents.
-- Source attribution and supporting evidence for responses.
-- Persistent conversation history.
-- Support for questions about products, custom orders, measurements, and business services.
+- Source attribution and supporting evidence in API responses.
+- Conversation context for follow-up questions.
+- Persistent conversation history across requests.
+- Safe fallback when the knowledge base does not contain a reliable answer.
 
-### Knowledge-base management
-- Administrator authentication using a protected admin token.
-- Upload PDF, TXT, and DOCX documents.
-- Maximum upload size of 10 MB.
-- Extract and process document text.
-- Split documents into chunks and generate embeddings.
-- Store and retrieve document chunks using ChromaDB.
-- List uploaded documents and their stored chunks.
+### Knowledge-base administration
+- Protected administrator endpoints using an `X-Admin-Token` header.
+- Upload PDF, TXT, and DOCX documents (maximum 10 MB).
+- Text extraction, chunking, and embedding generation.
+- Semantic vector storage and retrieval.
+- List documents and stored chunk counts.
 - Delete documents and their associated chunks.
 
 ### AI and retrieval
-- Google Gemini API for response generation.
-- Sentence Transformers for text embeddings.
-- ChromaDB for semantic similarity search.
-- RAG pipeline that supplies retrieved business information to the language model.
-- Conversation context to support follow-up questions.
+- Google Gemini for response generation.
+- FastEmbed sentence embeddings (384-dimensional vectors).
+- Retrieval-Augmented Generation pipeline.
+- Top-3 semantic retrieval.
+- Evidence-aware answer generation and source attribution.
+- Conversation history supplied as context for follow-up questions.
 
-## Technology Stack
+## Production Architecture
 
-| Component | Technology |
+| Component | Production technology |
 |---|---|
+| Customer website | React, TypeScript, Vite |
 | Backend API | FastAPI |
-| Frontend | Streamlit |
-| Language | Python |
-| LLM | Google Gemini |
-| Embedding model | all-MiniLM-L6-v2 |
-| Vector database | ChromaDB |
-| Conversation storage | SQLite |
-| PDF processing | pypdf |
-| DOCX processing | python-docx |
-| API communication | HTTPX |
-| Testing | pytest |
+| Language model | Google Gemini |
+| Embeddings | FastEmbed, 384 dimensions |
+| Vector database | Supabase PostgreSQL with pgvector |
+| Conversation storage | Supabase PostgreSQL |
+| Hosting | Vercel (website), Render (API), Supabase (database) |
+| Automated tests | pytest |
 
-## Project Structure
+The application also retains local development storage adapters using ChromaDB and SQLite. Production is configured with `HELIX_STORAGE_BACKEND=postgres`; uploaded knowledge chunks and conversation records are stored in Supabase PostgreSQL rather than the ephemeral Render filesystem.
+
+## Repository Structure
 
 ```text
 helix-ai-business-assistant/
-│
 ├── backend/
 │   ├── api/
 │   ├── conversation/
@@ -62,178 +68,148 @@ helix-ai-business-assistant/
 │   ├── schemas/
 │   ├── tests/
 │   └── vectorstore/
-│
-├── frontend/
-│   └── app.py
-│
-├── knowledge_base/
-│   └── documents/
-│
 ├── docs/
 │   ├── embedding_experiments.md
 │   └── retrieval_baseline.md
-│
+├── frontend/
+├── knowledge_base/
+│   └── documents/
 ├── scripts/
 ├── .env.example
-├── .gitignore
+├── render.yaml
 ├── requirements.txt
 └── README.md
 ```
 
-## Getting Started
+## Local Setup
 
-### 1. Prerequisites
+### Requirements
+- Python 3.12
+- Git
+- A Google Gemini API key
+- Visual Studio Code (recommended)
 
-- Python 3.12 recommended.
-- Git.
-- A Google Gemini API key.
-- Visual Studio Code (recommended).
-
-### 2. Clone the repository
+### 1. Clone and enter the repository
 
 ```powershell
 git clone https://github.com/Lanreadebayo267/helix-ai-business-assistant.git
-
 cd helix-ai-business-assistant
 ```
 
-### 3. Create and activate a virtual environment
+### 2. Create and activate a virtual environment
 
 ```powershell
 py -3.12 -m venv .venv
-
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-
 .\.venv\Scripts\Activate.ps1
 ```
 
-### 4. Install dependencies
+### 3. Install dependencies
 
 ```powershell
 python -m pip install --upgrade pip
-
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment variables
-
-Create your local environment file:
+### 4. Configure environment variables
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Open `.env` and configure the following values:
+Set the Gemini API key and a strong administrator token in `.env`. For local development, use `HELIX_STORAGE_BACKEND=local`. To use PostgreSQL, set `HELIX_STORAGE_BACKEND=postgres` and provide a PostgreSQL connection string in `HELIX_DATABASE_URL`.
 
-```env
-HELIX_AI_KEY=your_google_gemini_api_key
-GEMINI_MODEL=your_supported_gemini_model
-APP_ENV=development
-HELIX_ADMIN_TOKEN=your_secure_admin_token
-```
+Never commit `.env` or publish API keys, database credentials, or administrator tokens.
 
-Replace the placeholder values with your own credentials.
+### 5. Ingest the local knowledge base
 
-**Important:** Never commit `.env` or expose API keys and administrator tokens publicly. The `.env` file is excluded through `.gitignore`.
-
-### 6. Ingest the knowledge base
-
-Run the ingestion script from the project root:
+With the local storage backend selected, run:
 
 ```powershell
 python scripts/ingest_knowledge_base.py
 ```
 
-This processes supported documents in `knowledge_base/documents/`, generates embeddings, and stores document chunks in ChromaDB.
+The script processes supported files in `knowledge_base/documents/`, creates chunks and embeddings, and stores them in the configured local vector store.
 
-The current ingestion script expects at least five supported documents.
+For a deployed instance, an administrator can upload documents through the protected API endpoint instead.
 
-### 7. Start the FastAPI backend
-
-Open a terminal and run:
+### 6. Start the API
 
 ```powershell
 uvicorn backend.api.server:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The API will be available at:
-
 - API: http://127.0.0.1:8000
 - Interactive API documentation: http://127.0.0.1:8000/docs
-- Health check: http://127.0.0.1:8000/api/v1/health
-
-### 8. Start the Streamlit frontend
-
-Open a second terminal, activate the virtual environment, and run:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-
-streamlit run frontend/app.py
-```
-
-The Streamlit interface will open in your browser.
-
-By default, the frontend connects to the backend at `http://127.0.0.1:8000`. You can override this using the `HELIX_API_BASE_URL` environment variable.
+- Health: http://127.0.0.1:8000/api/v1/health
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
+| Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/v1/health` | Health check |
 | POST | `/api/v1/conversations` | Create a conversation |
-| POST | `/api/v1/chat` | Send a chat message |
+| POST | `/api/v1/chat` | Send a message and receive an answer |
 | GET | `/api/v1/conversations/{conversation_id}/messages` | Retrieve conversation history |
 | GET | `/api/v1/admin/documents` | List knowledge-base documents |
-| POST | `/api/v1/admin/documents` | Upload a document |
+| POST | `/api/v1/admin/documents` | Upload a knowledge-base document |
 | DELETE | `/api/v1/admin/documents/{filename}` | Delete a document |
 
-Administrator endpoints require the `X-Admin-Token` HTTP header.
+Administrator endpoints require the `X-Admin-Token` request header. Uploads use multipart form data with the field name `file`.
+
+## Knowledge Base
+
+The production StyleJenich knowledge base contains five documents:
+
+- `business_overview.txt`
+- `contact_information.txt`
+- `custom_orders.txt`
+- `frequently_asked_questions.txt`
+- `streetwear.txt`
+
+The deployed admin listing has been verified with **5 documents and 9 stored chunks**.
 
 ## Testing
 
-Run the automated backend test suite:
+Run the backend test suite:
 
 ```powershell
-pytest backend/tests/ -v
+python -m pytest
 ```
 
-The project has previously passed **113 automated tests**. Run the command above against your current checkout to verify its status.
+The current project test run completed with **115 passing tests**. Run the command against your current checkout to reproduce the result.
 
-## Data Storage
+## Deployment
 
-HELIX uses persistent local storage:
+### Backend — Render
+The FastAPI application is deployed from this repository using:
 
-- **ChromaDB:** `chroma_db/stylejenich`
-- **SQLite:** `data/helix_conversations.db`
+```bash
+uvicorn backend.api.server:app --host 0.0.0.0 --port $PORT
+```
 
-These directories contain application data and are excluded from Git.
+Configure these environment variables in Render:
+- `HELIX_STORAGE_BACKEND=postgres`
+- `HELIX_DATABASE_URL` — Supabase PostgreSQL connection string
+- `HELIX_AI_KEY` — Gemini API key
+- `HELIX_ADMIN_TOKEN` — strong administrator secret
+- `GEMINI_MODEL` — supported Gemini model
 
-For production deployment, both storage locations must be backed by persistent storage. An ephemeral deployment filesystem can cause uploaded knowledge-base documents and conversation history to be lost when an instance restarts or is replaced.
+### Database — Supabase
+Supabase PostgreSQL stores conversations, messages, and knowledge chunks. The pgvector extension provides semantic vector search through the `match_knowledge_chunks` database function.
 
-## Documentation and Experiments
+### Website — Vercel
+The StyleJenich Fashion website is deployed at https://stylejenich-fashion.vercel.app. Its Vercel rewrite forwards `/api/*` requests to the Render backend.
 
-Additional technical documentation is available in the `docs/` directory:
-
-- `embedding_experiments.md` — embedding model and chunking experiments.
-- `retrieval_baseline.md` — initial retrieval evaluation and benchmark results.
-
-## Security Notes
-
-- Keep API credentials and admin tokens in environment variables.
-- Do not commit `.env` files.
-- Protect administrator endpoints with a strong secret token.
-- Only PDF, TXT, and DOCX uploads are accepted.
-- Uploaded documents are limited to 10 MB.
-
-## Project Status
-
-HELIX has a working local implementation with customer chat, administrator document management, document ingestion, semantic retrieval, Gemini integration, conversation persistence, and automated tests.
-
-Production deployment, persistent hosting configuration, and the final project demonstration remain separate completion tasks.
+## Security
+- Keep credentials in environment variables.
+- Do not commit `.env` files or expose secrets.
+- Use a strong, private administrator token.
+- Restrict uploads to PDF, TXT, and DOCX; enforce the 10 MB upload limit.
+- Use a secured PostgreSQL connection string and keep it private.
 
 ## Author
 
 **Olanrewaju Adebayo**
 
-GitHub: [@Lanreadebayo267](https://github.com/Lanreadebayo267)
+GitHub: https://github.com/Lanreadebayo267
